@@ -55,7 +55,6 @@ def summary_stats():
     df = load_data()
     mean_G3 = df["G3"].mean()
     median_absences = df["absences"].median()
-
     summary_stats = {"mean_G3": mean_G3 , "median_absences": median_absences}
     return summary_stats
 
@@ -66,9 +65,12 @@ def compute_correlations():
     """
     Compute and return a pandas DataFrame of correlations (df.corr()) for numeric columns.
 
-    TODO: implement using load_data().
+    TODO: implement using load_data()."compute_correlations() not implemented. Return df.corr(numeric_only=True)."
     """
-    raise NotImplementedError("compute_correlations() not implemented. Return df.corr(numeric_only=True).")
+    df = load_data()
+    correlations_df = df.corr(numeric_only=True)
+
+    return correlations_df
 
 
 def preprocess_data(df):
