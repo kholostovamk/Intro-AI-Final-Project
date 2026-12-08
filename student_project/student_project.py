@@ -80,14 +80,25 @@ def preprocess_data(df):
     Expected contract (must meet autograder checks):
     - Create target column 'at_risk' as: (df['G3'] < 10).astype(int)
     - Drop grade columns (G1, G2, G3) from the feature matrix to avoid leakage
-    - Encode categorical variables (one-hot or similar) so NO object dtypes remain
+    - Encode categorical variables (one-hot or sim how ilar) so NO object dtypes remain
     - Impute missing values
     - Scale numeric columns to [0,1] range
     - Return a pandas DataFrame that includes 'at_risk' and only numeric columns otherwise
 
     NOTE: Tests assert target is exactly (G3 < 10) and will fail if you change it.
     """
-    raise NotImplementedError("preprocess_data(df) not implemented. See docstring for expected contract.")
+   
+    #create target column 'at_risk' as: (df['G3'] < 10).astype(int)
+    df['at_risk'] = (df['G3'] <10).astype(int)
+    #Drop grade columns (G1, G2, G3) from the feature matrix to avoid leakage
+    df = df.drop(columns = ["G1", "G2", "G3"])
+    #Encode categorical variables (one-hot or sim how ilar) so NO object dtypes remain
+    df = pd.get_dummies(df, dtype = int )
+    #Impute missing values
+    df = df.fillna(df.median())
+    #scale numeric columns to [0,1] range
+    df = (df - df.min()) / (df.max() - df.min())
+    return df
 
 
 # -------------------------
