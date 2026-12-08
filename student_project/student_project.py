@@ -38,11 +38,8 @@ def load_data(path=None):
     """
     # Helpful explicit error rather than returning None
     # Students should implement the loading logic described above.
-    raise NotImplementedError(
-        "load_data() is not implemented. Please load 'student-mat-mini.csv' (repo root) "
-        "or 'datasets/student-mat-mini.csv' and return a pandas DataFrame. "
-        "See scripts/generate_mini_dataset.py for generating the mini CSV."
-    )
+    df = pd.read_csv("datasets/student-mat.csv", sep=";")
+    return df
 
 
 # -------------------------
