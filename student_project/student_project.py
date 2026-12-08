@@ -141,13 +141,64 @@ class DecisionTree:
         self.max_depth = max_depth
         self.tree = None
 
+    def _gini(self, y):
+        #how mixed a group is: 0 = all same label, 0.5 = half and half
+        if len(y) == 0:
+            return 0.0
+        share_at_risk = y.mean()
+        return 1 - share_at_risk**2 - (1 - share_at_risk)**2
+
+    def _best_split(self, X, y):
+        #try every column and every value, keep the split with lowest weighted gini
+        best_gini, best_feature, best_threshold = None, None, None
+        for feature in range(X.shape[1]):
+            for threshold in np.unique(X[:, feature]):
+                left_labels = y[X[:, feature] <= threshold]
+                right_labels = y[X[:, feature] > threshold]
+                if len(left_labels) == 0 or len(right_labels) == 0:
+                    continue
+                split_gini = (len(left_labels) * self._gini(left_labels)
+                              + len(right_labels) * self._gini(right_labels)) / len(y)
+                if best_gini is None or split_gini < best_gini:
+                    best_gini, best_feature, best_threshold = split_gini, feature, threshold
+        return best_feature, best_threshold
+
+    def _build(self, X, y, depth):
+        #leaf stores the majority label of the group
+        leaf = {"leaf": int(y.mean() >= 0.5)}
+        #stop if tree is deep enough or all students in group have same label
+        if depth == self.max_depth or len(np.unique(y)) == 1:
+            return leaf
+        feature, threshold = self._best_split(X, y)
+        if feature is None:
+            return leaf
+        go_left = X[:, feature] <= threshold
+        return {
+            "feature": feature,
+            "threshold": threshold,
+            "left": self._build(X[go_left], y[go_left], depth + 1),
+            "right": self._build(X[~go_left], y[~go_left], depth + 1),
+        }
+
     def fit(self, X, y):
-        """Student: implement recursive split building and store in self.tree"""
-        raise NotImplementedError("DecisionTree.fit not implemented (student task)")
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=float)
+        self.tree = self._build(X, y, 0)
+        return self
+
+    def _predict_one(self, row):
+        #walk from the top question down to a leaf
+        node = self.tree
+        while "leaf" not in node:
+            if row[node["feature"]] <= node["threshold"]:
+                node = node["left"]
+            else:
+                node = node["right"]
+        return node["leaf"]
 
     def predict(self, X):
-        """Student: implement prediction traversal using self.tree"""
-        raise NotImplementedError("DecisionTree.predict not implemented (student task)")
+        X = np.asarray(X, dtype=float)
+        return np.array([self._predict_one(row) for row in X])
 
 
 class RandomForest:
@@ -165,9 +216,25 @@ class RandomForest:
         self.trees = []
 
     def fit(self, X, y):
-        """Student: implement bagging + DecisionTree training"""
-        raise NotImplementedError("RandomForest.fit not implemented (student task)")
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y, dtype=float)
+        random_generator = np.random.default_rng(self.random_state)
+        rows_per_tree = self.sample_size or len(X)
+        self.trees = []
+        for tree_number in range(self.n_estimators):
+            #bootstrap: pick rows at random, with repeats allowed
+            rows = random_generator.choice(len(X), size=rows_per_tree, replace=True)
+            tree = DecisionTree(max_depth=self.max_depth)
+            tree.fit(X[rows], y[rows])
+            self.trees.append(tree)
+        return self
+
+    def predict_proba(self, X):
+        #share of trees that vote 1, per row (needed for roc-auc)
+        votes = np.array([tree.predict(X) for tree in self.trees])
+        share_voting_1 = votes.mean(axis=0)
+        return np.column_stack([1 - share_voting_1, share_voting_1])
 
     def predict(self, X):
-        """Student: implement majority-vote across self.trees"""
-        raise NotImplementedError("RandomForest.predict not implemented (student task)")
+        #majority vote across trees
+        return (self.predict_proba(X)[:, 1] >= 0.5).astype(int)
